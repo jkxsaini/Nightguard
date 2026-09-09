@@ -35,7 +35,7 @@ fun MapHandler(
             onUnsafeAreaLongPress(latLng.latitude, latLng.longitude)
         }
     ) {
-        // Eigener Standort
+
         Marker(
             state = MarkerState(position = location),
             title = markerTitle
@@ -44,7 +44,7 @@ fun MapHandler(
         unsafeAreas.forEach { area ->
             val areaPosition = LatLng(area.latitude, area.longitude)
 
-            // Der gespeicherte Radius wird als halbtransparenter roter Bereich dargestellt.
+
             Circle(
                 center = areaPosition,
                 radius = area.radiusMeters,
@@ -53,7 +53,7 @@ fun MapHandler(
                 strokeWidth = 3f
             )
 
-            // Der Marker in der Mitte zeigt Radius und optionale Nachricht beim Antippen.
+
             Marker(
                 state = MarkerState(position = areaPosition),
                 title = area.label,

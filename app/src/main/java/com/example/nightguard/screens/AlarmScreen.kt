@@ -30,39 +30,39 @@ fun AlarmScreen(
     onPoliceClick: () -> Unit,
     onTimeout: () -> Unit
 ) {
-    // Lokalen Speicher für die echte PIN abrufen
+
     val context = LocalContext.current
     val secureStorage = remember { SecureStorage(context) }
     val correctPin = remember { secureStorage.getPin() }
 
-    // State für den 15-Sekunden-Countdown
+
     var timeLeft by remember { mutableStateOf(15) }
 
-    // State für den PIN-Dialog
+
     var showPinDialog by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf(false) }
 
-    // Speichert, welche Aktion nach erfolgreicher PIN-Eingabe ausgeführt werden soll
+
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    // Design-Farben
+
     val brightOrange = Color(0xFFFF6D00)
     val buttonGrey = Color(0xFF333333)
     val policeRed = Color(0xFFD32F2F)
 
-    // Der Timer: Läuft automatisch runter
+
     LaunchedEffect(key1 = timeLeft) {
         if (timeLeft > 0) {
             delay(1000L)
             timeLeft--
         } else {
-            // Bei 0 wird der Notfall ausgelöst!
+
             onTimeout()
         }
     }
 
-    // Der PIN-Dialog zum Abbrechen
+
     if (showPinDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -100,7 +100,7 @@ fun AlarmScreen(
                     if (pinInput == correctPin) {
                         showPinDialog = false
                         pinInput = ""
-                        // Führt die Aktion aus, die der User ursprünglich angeklickt hat
+
                         pendingAction?.invoke()
                     } else {
                         pinError = true
@@ -118,7 +118,7 @@ fun AlarmScreen(
         )
     }
 
-    // Die eigentliche UI des Screens
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -146,7 +146,7 @@ fun AlarmScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // Die große Countdown-Zahl
+
         Text(
             text = "$timeLeft",
             color = Color.White,
@@ -156,14 +156,14 @@ fun AlarmScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // Die drei Buttons
+
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 16.dp)
         ) {
-            // Button 1: Ich bin in Sicherheit
+
             Button(
                 onClick = {
                     pendingAction = onSafeClick
@@ -178,7 +178,7 @@ fun AlarmScreen(
                 Text("Ich bin in Sicherheit", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
 
-            // Button 2: Fehlalarm abbrechen
+
             Button(
                 onClick = {
                     pendingAction = onFalseAlarmClick
@@ -193,7 +193,7 @@ fun AlarmScreen(
                 Text("Fehlalarm abbrechen", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
 
-            // Button 3: Polizei Notruf (Löst SOFORT aus, keine PIN)
+
             Button(
                 onClick = { onPoliceClick() },
                 modifier = Modifier.fillMaxWidth().height(56.dp),

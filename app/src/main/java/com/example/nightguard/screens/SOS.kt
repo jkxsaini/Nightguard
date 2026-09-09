@@ -105,7 +105,7 @@ fun SOSScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        // Aktions-Buttons
+
         Button(
             onClick = {
                 pendingAction = "SAFE"
@@ -131,7 +131,7 @@ fun SOSScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 1. NEU: Fehlalarm Button mit Umrandung (OutlinedButton)
+
         OutlinedButton(
             onClick = {
                 pendingAction = "FALSE_ALARM"

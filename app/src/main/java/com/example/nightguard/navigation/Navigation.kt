@@ -9,7 +9,7 @@ import com.example.nightguard.location.LocationUIState
 
 @Composable
 fun NightguardNavHost(navController: NavHostController) {
-    // Speichert den Namen, standardmäßig "Mama"
+
     var selectedContact by remember { mutableStateOf("Mama") }
 
     NavHost(navController = navController, startDestination = "Main") {

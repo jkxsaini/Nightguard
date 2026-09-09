@@ -24,12 +24,12 @@ fun FakeCallScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF1E1E1E)) // Dunkler Hintergrund wie beim echten Anruf
+            .background(Color(0xFF1E1E1E))
             .padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Anrufer Info (Oben)
+
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(modifier = Modifier.height(64.dp))
             Icon(
@@ -46,14 +46,14 @@ fun FakeCallScreen(
             Text("Mobiltelefon", color = Color.LightGray, fontSize = 18.sp)
         }
 
-        // Annehmen / Ablehnen Buttons (Unten)
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 64.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            // Ablehnen (Rot)
+
             FloatingActionButton(
                 onClick = onDeclineCall,
                 containerColor = Color(0xFFD32F2F),
@@ -63,7 +63,7 @@ fun FakeCallScreen(
                 Icon(Icons.Filled.CallEnd, contentDescription = "Ablehnen", tint = Color.White, modifier = Modifier.size(36.dp))
             }
 
-            // Annehmen (Grün)
+
             FloatingActionButton(
                 onClick = onAcceptCall,
                 containerColor = Color(0xFF4CAF50),

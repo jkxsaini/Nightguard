@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nightguard.data.SecureStorage
 
-// Liest jetzt Name UND Nummer aus dem Android-Telefonbuch
+
 fun getContactNameAndNumber(context: Context, uri: Uri): String? {
     var result: String? = null
     val projection = arrayOf(
