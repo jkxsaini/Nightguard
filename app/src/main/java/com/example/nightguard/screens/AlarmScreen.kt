@@ -20,50 +20,44 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.nightguard.data.SecureStorage
-import kotlinx.coroutines.delay
+import com.example.nightguard.ui.theme.NightguardColors
+import com.example.nightguard.viewmodel.AlarmViewModel
 
 @Composable
 fun AlarmScreen(
     onFalseAlarmClick: () -> Unit,
     onSafeClick: () -> Unit,
     onPoliceClick: () -> Unit,
-    onTimeout: () -> Unit
+    onTimeout: () -> Unit,
+    alarmViewModel: AlarmViewModel = viewModel()
 ) {
-
     val context = LocalContext.current
-    val secureStorage = remember { SecureStorage(context) }
-    val correctPin = remember { secureStorage.getPin() }
+    val secureStorage = remember { SecureStorage(context.applicationContext) }
 
-
-    var timeLeft by remember { mutableStateOf(15) }
-
+    val timeLeft by alarmViewModel.timeLeft.collectAsState()
+    var hasTriggeredTimeout by remember { mutableStateOf(false) }
 
     var showPinDialog by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf(false) }
-
-
     var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
+    LaunchedEffect(Unit) {
+        alarmViewModel.startCountdown()
+    }
 
-    val brightOrange = Color(0xFFFF6D00)
-    val buttonGrey = Color(0xFF333333)
-    val policeRed = Color(0xFFD32F2F)
-
-
-    LaunchedEffect(key1 = timeLeft) {
-        if (timeLeft > 0) {
-            delay(1000L)
-            timeLeft--
-        } else {
-
+    LaunchedEffect(timeLeft) {
+        if (timeLeft == 0 && !hasTriggeredTimeout) {
+            hasTriggeredTimeout = true
             onTimeout()
         }
     }
 
-
     if (showPinDialog) {
+        val currentPin = remember(showPinDialog) { secureStorage.getPin() }
+
         AlertDialog(
             onDismissRequest = {
                 showPinDialog = false
@@ -97,11 +91,14 @@ fun AlarmScreen(
             },
             confirmButton = {
                 Button(onClick = {
-                    if (pinInput == correctPin) {
+                    if (pinInput == currentPin) {
+                        val action = pendingAction
+                        alarmViewModel.cancelCountdown()
                         showPinDialog = false
                         pinInput = ""
-
-                        pendingAction?.invoke()
+                        pinError = false
+                        pendingAction = null
+                        action?.invoke()
                     } else {
                         pinError = true
                     }
@@ -118,11 +115,10 @@ fun AlarmScreen(
         )
     }
 
-
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(brightOrange)
+            .background(NightguardColors.BrightOrange)
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -146,7 +142,6 @@ fun AlarmScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-
         Text(
             text = "$timeLeft",
             color = Color.White,
@@ -156,49 +151,51 @@ fun AlarmScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 16.dp)
         ) {
-
             Button(
                 onClick = {
                     pendingAction = onSafeClick
                     showPinDialog = true
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = buttonGrey)
+                colors = ButtonDefaults.buttonColors(containerColor = NightguardColors.ButtonGrey)
             ) {
                 Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text("Ich bin in Sicherheit", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
 
-
             Button(
                 onClick = {
                     pendingAction = onFalseAlarmClick
                     showPinDialog = true
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = buttonGrey)
+                colors = ButtonDefaults.buttonColors(containerColor = NightguardColors.ButtonGrey)
             ) {
                 Icon(Icons.Filled.Close, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(12.dp))
                 Text("Fehlalarm abbrechen", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
 
-
             Button(
-                onClick = { onPoliceClick() },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                onClick = onPoliceClick,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
                 shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = policeRed)
+                colors = ButtonDefaults.buttonColors(containerColor = NightguardColors.PoliceRed)
             ) {
                 Icon(Icons.Filled.LocalPolice, contentDescription = null, tint = Color.White)
                 Spacer(modifier = Modifier.width(12.dp))

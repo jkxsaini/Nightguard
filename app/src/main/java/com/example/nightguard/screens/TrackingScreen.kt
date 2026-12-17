@@ -1,7 +1,5 @@
 package com.example.nightguard.screens
 
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -21,9 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.example.nightguard.data.SecureStorage
-import com.example.nightguard.location.LocationProvider
 import com.example.nightguard.location.ShakeDetector
 
 @Composable
@@ -36,48 +32,39 @@ fun TrackingScreen(
     onShakeTriggered: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val secureStorage = remember { SecureStorage(context) }
-    val correctPin = remember { secureStorage.getPin() }
+    val appContext = context.applicationContext
+    val secureStorage = remember { SecureStorage(appContext) }
 
     var showPinDialog by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf(false) }
-
-    val locationProvider = remember { LocationProvider(context) }
-    var currentLatitude by remember { mutableStateOf<Double?>(null) }
-    var currentLongitude by remember { mutableStateOf<Double?>(null) }
 
     val deepWine = Color(0xFF1B040D)
     val buttonGrey = Color(0xFF333333)
     val policeRed = Color(0xFFD32F2F)
     val sosRed = Color(0xFFEF5350)
 
-    val contactParts = contactName.split(" - ")
-    val displayContactName = contactParts.getOrNull(0) ?: contactName
-
-    LaunchedEffect(Unit) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            locationProvider.requestCurrentLocation(
-                onLocationReceived = { location ->
-                    currentLatitude = location.latitude
-                    currentLongitude = location.longitude
-                },
-                onError = {}
-            )
-        }
-    }
+    val displayContactName = contactName.split(" - ").firstOrNull().orEmpty().ifBlank { contactName }
 
     DisposableEffect(Unit) {
-        val shakeDetector = ShakeDetector(context)
+        val shakeDetector = ShakeDetector(appContext)
         shakeDetector.startListening {
             onShakeTriggered()
         }
-        onDispose { shakeDetector.stopListening() }
+        onDispose {
+            shakeDetector.stopListening()
+        }
     }
 
     if (showPinDialog) {
+        val currentPin = remember(showPinDialog) { secureStorage.getPin() }
+
         AlertDialog(
-            onDismissRequest = { showPinDialog = false; pinInput = ""; pinError = false },
+            onDismissRequest = {
+                showPinDialog = false
+                pinInput = ""
+                pinError = false
+            },
             title = { Text("Tracking beenden") },
             text = {
                 Column {
@@ -85,25 +72,41 @@ fun TrackingScreen(
                     Spacer(modifier = Modifier.height(16.dp))
                     OutlinedTextField(
                         value = pinInput,
-                        onValueChange = { pinInput = it; pinError = false },
+                        onValueChange = {
+                            pinInput = it
+                            pinError = false
+                        },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         visualTransformation = PasswordVisualTransformation(),
                         isError = pinError,
                         singleLine = true,
-                        label = { Text("PIN") }
+                        label = { Text("PIN") },
+                        supportingText = {
+                            if (pinError) {
+                                Text("Falsche PIN. Bitte erneut versuchen.", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
                     )
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    if (pinInput == correctPin) {
+                    if (pinInput == currentPin) {
                         showPinDialog = false
                         pinInput = ""
+                        pinError = false
                         onStopTracking()
                     } else {
                         pinError = true
                     }
                 }) { Text("Bestätigen") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showPinDialog = false
+                    pinInput = ""
+                    pinError = false
+                }) { Text("Abbrechen") }
             }
         )
     }
@@ -154,7 +157,9 @@ fun TrackingScreen(
                 border = BorderStroke(1.dp, Color.Gray),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
             ) {
-                Icon(Icons.Filled.Call, null); Spacer(Modifier.width(12.dp)); Text("Fake Call auslösen")
+                Icon(Icons.Filled.Call, null)
+                Spacer(Modifier.width(12.dp))
+                Text("Fake Call auslösen")
             }
 
             Button(
@@ -163,18 +168,20 @@ fun TrackingScreen(
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = policeRed, contentColor = Color.White)
             ) {
-                Icon(Icons.Filled.LocalPolice, null); Spacer(Modifier.width(12.dp)); Text("Polizei Notruf (110)")
+                Icon(Icons.Filled.LocalPolice, null)
+                Spacer(Modifier.width(12.dp))
+                Text("Polizei Notruf (110)")
             }
 
             Button(
-                onClick = {
-                    onSosClick()
-                },
+                onClick = onSosClick,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = sosRed, contentColor = Color.White)
             ) {
-                Icon(Icons.Filled.Warning, null); Spacer(Modifier.width(12.dp)); Text("SOS an $displayContactName")
+                Icon(Icons.Filled.Warning, null)
+                Spacer(Modifier.width(12.dp))
+                Text("SOS an $displayContactName")
             }
         }
     }

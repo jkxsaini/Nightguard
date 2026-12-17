@@ -1,3 +1,4 @@
+// location/LocationProvider.kt
 package com.example.nightguard.location
 
 import android.Manifest
@@ -12,16 +13,18 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 
 class LocationProvider(
-    private val context: Context
+    context: Context
 ) {
+    private val appContext = context.applicationContext
+
     fun hasLocationPermission(): Boolean {
         val fineLocationGranted = ContextCompat.checkSelfPermission(
-            context,
+            appContext,
             Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
         val coarseLocationGranted = ContextCompat.checkSelfPermission(
-            context,
+            appContext,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
 
@@ -38,7 +41,7 @@ class LocationProvider(
             return
         }
 
-        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val locationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
 
         val provider = when {
             locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> {
@@ -56,8 +59,10 @@ class LocationProvider(
         }
 
         val lastKnownLocation = locationManager.getLastKnownLocation(provider)
+        val isRecentEnough = lastKnownLocation != null &&
+                (System.currentTimeMillis() - lastKnownLocation.time) <= MAX_LOCATION_AGE_MS
 
-        if (lastKnownLocation != null) {
+        if (isRecentEnough) {
             onLocationReceived(lastKnownLocation)
             return
         }
@@ -87,5 +92,9 @@ class LocationProvider(
             listener,
             Looper.getMainLooper()
         )
+    }
+
+    companion object {
+        private const val MAX_LOCATION_AGE_MS = 2 * 60 * 1000L
     }
 }

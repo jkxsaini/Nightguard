@@ -30,29 +30,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.nightguard.data.SecureStorage
 
-
 fun getContactNameAndNumber(context: Context, uri: Uri): String? {
-    var result: String? = null
     val projection = arrayOf(
         ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
         ContactsContract.CommonDataKinds.Phone.NUMBER
     )
-    val cursor = context.contentResolver.query(uri, projection, null, null, null)
-    cursor?.use {
-        if (it.moveToFirst()) {
-            val name = it.getString(0)
-            val number = it.getString(1).replace(" ", "") // Entfernt Leerzeichen aus der Nummer
-            result = "$name - $number"
+    return context.contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) {
+            val name = cursor.getString(0).orEmpty().trim()
+            val number = cursor.getString(1).orEmpty().replace(" ", "").trim()
+            if (name.isNotEmpty() && number.isNotEmpty()) {
+                "$name - $number"
+            } else {
+                name.ifEmpty { number.ifEmpty { null } }
+            }
+        } else {
+            null
         }
     }
-    return result
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UserProfileScreen(onBackToHome: () -> Unit) {
     val context = LocalContext.current
-    val secureStorage = remember { SecureStorage(context) }
+    val appContext = context.applicationContext
+    val secureStorage = remember { SecureStorage(appContext) }
 
     var currentPin by remember { mutableStateOf(secureStorage.getPin()) }
     var newPinInput by remember { mutableStateOf("") }
@@ -62,20 +65,16 @@ fun UserProfileScreen(onBackToHome: () -> Unit) {
     val cardColor = Color(0xFF2C2C2C)
     val buttonGrey = Color(0xFF333333)
 
-    // Neuer Launcher, der gezielt Telefonnummern abfragt
     val contactPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
             result.data?.data?.let { uri ->
-                val nameAndNumber = getContactNameAndNumber(context, uri)
-                if (nameAndNumber != null) {
-                    val updatedList = contacts.toMutableList()
-                    if (!updatedList.contains(nameAndNumber)) {
-                        updatedList.add(nameAndNumber)
-                        secureStorage.saveContacts(updatedList)
-                        contacts = updatedList
-                    }
+                val nameAndNumber = getContactNameAndNumber(appContext, uri)
+                if (nameAndNumber != null && !contacts.contains(nameAndNumber)) {
+                    val updatedList = contacts.toMutableList().apply { add(nameAndNumber) }
+                    secureStorage.saveContacts(updatedList)
+                    contacts = updatedList
                 }
             }
         }
@@ -143,11 +142,12 @@ fun UserProfileScreen(onBackToHome: () -> Unit) {
 
             Button(
                 onClick = {
-                    // Öffnet das Adressbuch gefiltert nach Telefonnummern
                     val intent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
                     contactPickerLauncher.launch(intent)
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = buttonGrey)
             ) {
@@ -174,12 +174,17 @@ fun UserProfileScreen(onBackToHome: () -> Unit) {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Schneidet bei langen Nummern den Text ab, damit das Layout nicht kaputt geht
-                            Text(contact, color = Color.White, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(
+                                text = contact,
+                                color = Color.White,
+                                fontSize = 16.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
                             IconButton(
                                 onClick = {
-                                    val updatedList = contacts.toMutableList()
-                                    updatedList.remove(contact)
+                                    val updatedList = contacts.toMutableList().apply { remove(contact) }
                                     secureStorage.saveContacts(updatedList)
                                     contacts = updatedList
                                 }

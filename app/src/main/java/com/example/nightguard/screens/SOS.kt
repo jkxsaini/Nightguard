@@ -12,12 +12,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.nightguard.data.SecureStorage
 
 @Composable
 fun SOSScreen(
@@ -26,45 +28,71 @@ fun SOSScreen(
     onSafeClick: () -> Unit,
     onPoliceClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val secureStorage = remember { SecureStorage(context.applicationContext) }
+
     var showPinDialog by remember { mutableStateOf(false) }
     var pinInput by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf(false) }
-    var pendingAction by remember { mutableStateOf("") }
-    val correctPin = "1234"
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val displayContactName = contactName.split(" - ").firstOrNull().orEmpty().ifBlank { contactName }
 
     if (showPinDialog) {
+        val currentPin = remember(showPinDialog) { secureStorage.getPin() }
+
         AlertDialog(
-            onDismissRequest = { showPinDialog = false; pinInput = ""; pinError = false },
-            title = { Text(if (pendingAction == "SAFE") "Sicherheit bestätigen" else "Fehlalarm abbrechen") },
+            onDismissRequest = {
+                showPinDialog = false
+                pinInput = ""
+                pinError = false
+                pendingAction = null
+            },
+            title = { Text("PIN bestätigen") },
             text = {
                 Column {
-                    Text("Bitte PIN eingeben:")
+                    Text("Bitte PIN eingeben, um fortzufahren:")
                     Spacer(modifier = Modifier.height(16.dp))
                     OutlinedTextField(
                         value = pinInput,
-                        onValueChange = { pinInput = it; pinError = false },
+                        onValueChange = {
+                            pinInput = it
+                            pinError = false
+                        },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                         visualTransformation = PasswordVisualTransformation(),
                         isError = pinError,
                         singleLine = true,
-                        label = { Text("PIN") }
+                        label = { Text("PIN") },
+                        supportingText = {
+                            if (pinError) {
+                                Text("Falsche PIN. Bitte erneut versuchen.", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
                     )
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    if (pinInput == correctPin) {
+                    if (pinInput == currentPin) {
+                        val action = pendingAction
                         showPinDialog = false
-                        if (pendingAction == "SAFE") onSafeClick()
-                        if (pendingAction == "FALSE_ALARM") onFalseAlarmClick()
                         pinInput = ""
+                        pinError = false
+                        pendingAction = null
+                        action?.invoke()
                     } else {
                         pinError = true
                     }
                 }) { Text("Bestätigen") }
             },
             dismissButton = {
-                TextButton(onClick = { showPinDialog = false; pinInput = ""; pinError = false }) {
+                TextButton(onClick = {
+                    showPinDialog = false
+                    pinInput = ""
+                    pinError = false
+                    pendingAction = null
+                }) {
                     Text("Abbrechen")
                 }
             }
@@ -74,7 +102,7 @@ fun SOSScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFD32F2F)) // Alarm-Rot
+            .background(Color(0xFFD32F2F))
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -97,7 +125,7 @@ fun SOSScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Dein Live-Standort wird an $contactName gesendet. Das Mikrofon nimmt zur Beweissicherung auf.",
+            text = "Notfallmodus für $displayContactName aktiv. Du kannst den Alarm nur mit deiner PIN beenden.",
             color = Color.White,
             fontSize = 18.sp,
             textAlign = TextAlign.Center
@@ -105,10 +133,9 @@ fun SOSScreen(
 
         Spacer(modifier = Modifier.weight(1f))
 
-
         Button(
             onClick = {
-                pendingAction = "SAFE"
+                pendingAction = onSafeClick
                 showPinDialog = true
             },
             modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -131,15 +158,14 @@ fun SOSScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-
         OutlinedButton(
             onClick = {
-                pendingAction = "FALSE_ALARM"
+                pendingAction = onFalseAlarmClick
                 showPinDialog = true
             },
             modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(50),
-            border = BorderStroke(1.dp, Color.White), // Weiße Umrandung
+            border = BorderStroke(1.dp, Color.White),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
         ) {
             Text("Fehlalarm abbrechen", fontSize = 16.sp)

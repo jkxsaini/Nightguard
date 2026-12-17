@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -29,7 +30,6 @@ fun FakeCallScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(modifier = Modifier.height(64.dp))
             Icon(
@@ -46,14 +46,12 @@ fun FakeCallScreen(
             Text("Mobiltelefon", color = Color.LightGray, fontSize = 18.sp)
         }
 
-
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 64.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-
             FloatingActionButton(
                 onClick = onDeclineCall,
                 containerColor = Color(0xFFD32F2F),
@@ -62,7 +60,6 @@ fun FakeCallScreen(
             ) {
                 Icon(Icons.Filled.CallEnd, contentDescription = "Ablehnen", tint = Color.White, modifier = Modifier.size(36.dp))
             }
-
 
             FloatingActionButton(
                 onClick = onAcceptCall,
@@ -74,4 +71,13 @@ fun FakeCallScreen(
             }
         }
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun FakeCallScreenPreview() {
+    FakeCallScreen(
+        onAcceptCall = {},
+        onDeclineCall = {}
+    )
 }

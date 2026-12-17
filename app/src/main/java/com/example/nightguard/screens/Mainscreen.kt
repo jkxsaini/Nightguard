@@ -21,65 +21,54 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import com.example.nightguard.location.ShakeDetector
-import com.example.nightguard.location.LocationProvider
-import com.example.nightguard.location.MapHandler
+import com.example.nightguard.data.SecureStorage
 import com.example.nightguard.data.UnsafeArea
 import com.example.nightguard.data.UnsafeAreaRepository
+import com.example.nightguard.location.LocationProvider
+import com.example.nightguard.location.MapHandler
+import com.example.nightguard.location.ShakeDetector
 
 @Composable
 fun MainScreen(
-    locationUiState: Any? = null,
     onShareLocationClick: (String) -> Unit,
     onFakeCallClick: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onEmergencyShake: () -> Unit
 ) {
     val context = LocalContext.current
+    val appContext = context.applicationContext
 
     val deepWine = Color(0xFF1B040D)
     val cardColor = Color(0xFF2C2C2C)
     val buttonColor = Color(0xFF111111)
 
-    val secureStorage = remember { com.example.nightguard.data.SecureStorage(context) }
-    var contacts by remember { mutableStateOf(secureStorage.getContacts()) }
+    val secureStorage = remember { SecureStorage(appContext) }
+    val contacts by remember { mutableStateOf(secureStorage.getContacts()) }
 
     var expanded by remember { mutableStateOf(false) }
 
-    var currentLatitude by remember { mutableStateOf(50.9375) }
-    var currentLongitude by remember { mutableStateOf(6.9603) }
-    var hasLocationPermission by remember { mutableStateOf(false) }
-    val locationProvider = remember { LocationProvider(context) }
+    var currentLatitude by remember { mutableDoubleStateOf(50.9375) }
+    var currentLongitude by remember { mutableDoubleStateOf(6.9603) }
+    val locationProvider = remember { LocationProvider(appContext) }
 
-    val unsafeAreaRepository = remember { UnsafeAreaRepository(context.applicationContext) }
+    val unsafeAreaRepository = remember { UnsafeAreaRepository(appContext) }
     var unsafeAreas by remember { mutableStateOf<List<UnsafeArea>>(emptyList()) }
-    var firebaseError by remember { mutableStateOf<String?>(null) }
+    var statusBannerMessage by remember { mutableStateOf<String?>(null) }
     var pendingUnsafeArea by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var selectedUnsafeRadius by remember { mutableFloatStateOf(120f) }
     var unsafeAreaMessage by remember { mutableStateOf("") }
-
-    DisposableEffect(unsafeAreaRepository) {
-        val registration = unsafeAreaRepository.listenToUnsafeAreas(
-            onAreasChanged = { areas ->
-                unsafeAreas = areas
-                firebaseError = null
-            },
-            onError = { message ->
-                firebaseError = message
-            }
-        )
-        onDispose {
-            registration?.remove()
-        }
-    }
 
     fun loadCurrentLocation() {
         locationProvider.requestCurrentLocation(
             onLocationReceived = { location ->
                 currentLatitude = location.latitude
                 currentLongitude = location.longitude
+                if (statusBannerMessage?.startsWith("Standort") == true) {
+                    statusBannerMessage = null
+                }
             },
-            onError = {
+            onError = { message ->
+                statusBannerMessage = message
             }
         )
     }
@@ -87,27 +76,41 @@ fun MainScreen(
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted: Boolean ->
-        hasLocationPermission = isGranted
         if (isGranted) {
             loadCurrentLocation()
+        } else {
+            statusBannerMessage = "Standortberechtigung nicht erteilt – Karte zeigt Fallback-Position."
+        }
+    }
+
+    DisposableEffect(unsafeAreaRepository) {
+        val registration = unsafeAreaRepository.listenToUnsafeAreas(
+            onAreasChanged = { areas ->
+                unsafeAreas = areas
+            },
+            onError = { message ->
+                statusBannerMessage = message
+            }
+        )
+        onDispose {
+            registration?.remove()
         }
     }
 
     LaunchedEffect(Unit) {
         if (ContextCompat.checkSelfPermission(
-                context,
+                appContext,
                 Manifest.permission.ACCESS_FINE_LOCATION
             ) == PackageManager.PERMISSION_GRANTED
         ) {
-            hasLocationPermission = true
             loadCurrentLocation()
         } else {
             permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
         }
     }
 
-    DisposableEffect(key1 = Unit) {
-        val shakeDetector = ShakeDetector(context)
+    DisposableEffect(Unit) {
+        val shakeDetector = ShakeDetector(appContext)
         shakeDetector.startListening {
             onEmergencyShake()
         }
@@ -167,7 +170,6 @@ fun MainScreen(
                             onSuccess = {
                                 pendingUnsafeArea = null
                                 unsafeAreaMessage = ""
-                                firebaseError = null
                                 Toast.makeText(
                                     context,
                                     "Unsicherer Bereich gespeichert",
@@ -175,7 +177,7 @@ fun MainScreen(
                                 ).show()
                             },
                             onError = { message ->
-                                firebaseError = message
+                                statusBannerMessage = message
                                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                             }
                         )
@@ -286,7 +288,7 @@ fun MainScreen(
                     )
                 }
 
-                firebaseError?.let { message ->
+                statusBannerMessage?.let { message ->
                     Surface(
                         modifier = Modifier
                             .align(Alignment.TopCenter)

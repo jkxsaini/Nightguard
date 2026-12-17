@@ -1,37 +1,52 @@
 package com.example.nightguard.navigation
 
-import androidx.compose.runtime.*
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.example.nightguard.screens.*
-import com.example.nightguard.location.LocationUIState
 
 @Composable
 fun NightguardNavHost(navController: NavHostController) {
+    val context = LocalContext.current
 
-    var selectedContact by remember { mutableStateOf("Mama") }
+    fun openDialer(phoneNumber: String) {
+        val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$phoneNumber"))
+        context.startActivity(intent)
+    }
 
     NavHost(navController = navController, startDestination = "Main") {
         composable("Main") {
             MainScreen(
                 onShareLocationClick = { contact ->
-                    selectedContact = contact
-                    navController.navigate("Tracking")
+                    val encodedContact = Uri.encode(contact)
+                    navController.navigate("Tracking/$encodedContact")
                 },
                 onFakeCallClick = { navController.navigate("FakeCall") },
                 onNavigateToProfile = { navController.navigate("UserProfile") },
-                onEmergencyShake = { navController.navigate("AlarmScreen") } // Bei Schütteln -> Countdown starten!
+                onEmergencyShake = { navController.navigate("AlarmScreen") }
             )
         }
 
-        composable("Tracking") {
+        composable(
+            route = "Tracking/{contactName}",
+            arguments = listOf(navArgument("contactName") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val contactName = backStackEntry.arguments?.getString("contactName") ?: "Mama"
             TrackingScreen(
-                contactName = selectedContact,
+                contactName = contactName,
                 onStopTracking = { navController.popBackStack() },
                 onFakeCallClick = { navController.navigate("FakeCall") },
-                onPoliceCallClick = {},
-                onSosClick = { navController.navigate("SOS") },
+                onPoliceCallClick = { openDialer("110") },
+                onSosClick = {
+                    val encodedContact = Uri.encode(contactName)
+                    navController.navigate("SOS/$encodedContact")
+                },
                 onShakeTriggered = { navController.navigate("AlarmScreen") }
             )
         }
@@ -43,12 +58,16 @@ fun NightguardNavHost(navController: NavHostController) {
             )
         }
 
-        composable("SOS") {
+        composable(
+            route = "SOS/{contactName}",
+            arguments = listOf(navArgument("contactName") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val contactName = backStackEntry.arguments?.getString("contactName") ?: "Mama"
             SOSScreen(
-                contactName = selectedContact, // Name wird an SOS übergeben
-                onFalseAlarmClick = { navController.popBackStack() }, // Geht 1 Schritt zurück (zum TrackingScreen)
-                onSafeClick = { navController.popBackStack("Main", inclusive = false) }, // Geht direkt zurück zum Homescreen
-                onPoliceClick = {}
+                contactName = contactName,
+                onFalseAlarmClick = { navController.popBackStack() },
+                onSafeClick = { navController.popBackStack("Main", inclusive = false) },
+                onPoliceClick = { openDialer("110") }
             )
         }
 
@@ -56,10 +75,10 @@ fun NightguardNavHost(navController: NavHostController) {
             AlarmScreen(
                 onFalseAlarmClick = { navController.popBackStack() },
                 onSafeClick = { navController.popBackStack() },
-                onPoliceClick = {},
+                onPoliceClick = { openDialer("110") },
                 onTimeout = {
-                    navController.popBackStack() // Schließt den Countdown-Screen
-                    navController.navigate("SOS") // Öffnet sofort den SOS-Screen
+                    navController.popBackStack()
+                    navController.navigate("SOS/Mama")
                 }
             )
         }

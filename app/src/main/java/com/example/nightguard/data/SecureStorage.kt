@@ -1,10 +1,13 @@
+// data/SecureStorage.kt
 package com.example.nightguard.data
 
 import android.content.Context
 import android.content.SharedPreferences
 
 class SecureStorage(context: Context) {
-    private val prefs: SharedPreferences = context.getSharedPreferences("NightGuardPrefs", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs: SharedPreferences =
+        appContext.getSharedPreferences("NightGuardPrefs", Context.MODE_PRIVATE)
 
     fun savePin(pin: String) {
         prefs.edit().putString("EMERGENCY_PIN", pin).apply()

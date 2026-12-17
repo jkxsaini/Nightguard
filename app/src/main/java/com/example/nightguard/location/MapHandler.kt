@@ -1,10 +1,13 @@
+// location/MapHandler.kt
 package com.example.nightguard.location
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.example.nightguard.data.UnsafeArea
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.maps.android.compose.Circle
@@ -28,6 +31,12 @@ fun MapHandler(
         position = CameraPosition.fromLatLngZoom(location, zoom)
     }
 
+    LaunchedEffect(location) {
+        cameraPositionState.animate(
+            update = CameraUpdateFactory.newLatLngZoom(location, zoom)
+        )
+    }
+
     GoogleMap(
         modifier = modifier.fillMaxSize(),
         cameraPositionState = cameraPositionState,
@@ -35,7 +44,6 @@ fun MapHandler(
             onUnsafeAreaLongPress(latLng.latitude, latLng.longitude)
         }
     ) {
-
         Marker(
             state = MarkerState(position = location),
             title = markerTitle
@@ -44,7 +52,6 @@ fun MapHandler(
         unsafeAreas.forEach { area ->
             val areaPosition = LatLng(area.latitude, area.longitude)
 
-
             Circle(
                 center = areaPosition,
                 radius = area.radiusMeters,
@@ -52,7 +59,6 @@ fun MapHandler(
                 strokeColor = Color.Red,
                 strokeWidth = 3f
             )
-
 
             Marker(
                 state = MarkerState(position = areaPosition),

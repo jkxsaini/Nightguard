@@ -1,3 +1,4 @@
+// data/UnsafeArea.kt
 package com.example.nightguard.data
 
 data class UnsafeArea(

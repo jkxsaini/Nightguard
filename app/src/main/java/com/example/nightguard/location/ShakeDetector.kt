@@ -1,3 +1,4 @@
+// location/ShakeDetector.kt
 package com.example.nightguard.location
 
 import android.content.Context
@@ -9,55 +10,47 @@ import kotlin.math.sqrt
 
 class ShakeDetector(context: Context) : SensorEventListener {
 
-
-    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-
-    private val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val appContext = context.applicationContext
+    private val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val accelerometer: Sensor? = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
     private var onShake: (() -> Unit)? = null
     private var lastShakeTime: Long = 0
 
-
     fun startListening(onShakeTriggered: () -> Unit) {
         onShake = onShakeTriggered
-        accelerometer?.let {
-            sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        accelerometer?.let { sensor ->
+            sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_UI)
         }
     }
 
-
     fun stopListening() {
         sensorManager.unregisterListener(this)
+        onShake = null
     }
 
-
     override fun onSensorChanged(event: SensorEvent?) {
-        if (event != null) {
-            val x = event.values[0]
-            val y = event.values[1]
-            val z = event.values[2]
+        val currentEvent = event ?: return
 
+        val gX = currentEvent.values[0] / SensorManager.GRAVITY_EARTH
+        val gY = currentEvent.values[1] / SensorManager.GRAVITY_EARTH
+        val gZ = currentEvent.values[2] / SensorManager.GRAVITY_EARTH
 
-            val gX = x / SensorManager.GRAVITY_EARTH
-            val gY = y / SensorManager.GRAVITY_EARTH
-            val gZ = z / SensorManager.GRAVITY_EARTH
+        val gForce = sqrt((gX * gX + gY * gY + gZ * gZ).toDouble()).toFloat()
 
-
-            val gForce = sqrt((gX * gX + gY * gY + gZ * gZ).toDouble()).toFloat()
-
-
-            if (gForce > 2.7f) {
-                val now = System.currentTimeMillis()
-
-                if (now - lastShakeTime > 500) {
-                    lastShakeTime = now
-                    onShake?.invoke()
-                }
+        if (gForce > SHAKE_THRESHOLD_G) {
+            val now = System.currentTimeMillis()
+            if (now - lastShakeTime > SHAKE_DEBOUNCE_MS) {
+                lastShakeTime = now
+                onShake?.invoke()
             }
         }
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
+    companion object {
+        private const val SHAKE_THRESHOLD_G = 2.7f
+        private const val SHAKE_DEBOUNCE_MS = 500L
     }
 }

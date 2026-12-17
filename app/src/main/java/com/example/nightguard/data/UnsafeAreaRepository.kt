@@ -1,3 +1,4 @@
+// data/UnsafeAreaRepository.kt
 package com.example.nightguard.data
 
 import android.content.Context
@@ -7,8 +8,10 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 
 class UnsafeAreaRepository(
-    private val context: Context
+    context: Context
 ) {
+    private val appContext = context.applicationContext
+
     companion object {
         private const val COLLECTION_UNSAFE_AREAS = "unsafeAreas"
         private const val DEFAULT_LABEL = "Unsicherer Bereich"
@@ -17,8 +20,8 @@ class UnsafeAreaRepository(
 
     private fun firestoreOrNull(): FirebaseFirestore? {
         return runCatching {
-            val app = FirebaseApp.getApps(context).firstOrNull()
-                ?: FirebaseApp.initializeApp(context)
+            val app = FirebaseApp.getApps(appContext).firstOrNull()
+                ?: FirebaseApp.initializeApp(appContext)
                 ?: return null
             FirebaseFirestore.getInstance(app)
         }.getOrNull()
@@ -32,7 +35,7 @@ class UnsafeAreaRepository(
         if (firestore == null) {
             onError(
                 "Firebase ist noch nicht konfiguriert. " +
-                    "Lege google-services.json im app-Ordner ab und starte die App neu."
+                        "Lege google-services.json im app-Ordner ab und starte die App neu."
             )
             return null
         }
@@ -79,7 +82,7 @@ class UnsafeAreaRepository(
         if (firestore == null) {
             onError(
                 "Firebase ist noch nicht konfiguriert. " +
-                    "Lege google-services.json im app-Ordner ab."
+                        "Lege google-services.json im app-Ordner ab."
             )
             return
         }
